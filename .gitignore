@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 *.decrypted.bin
 *.dll
+*.modified.bin
+.gitignore
+# Add your SteamID binary files below to prevent accidental commits:
+# 7656119XXXXXXXXXX
+# 7656119XXXXXXXXXXv

@@ -757,13 +757,13 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例:
-  %(prog)s Property/文件名                          # 解密查看
-  %(prog)s Property/文件名 --set-prod 6001=99999    # 修改电磁矩阵生产量为 99999
-  %(prog)s Property/文件名 --set-cons 6001=0        # 清零电磁矩阵消耗量
-  %(prog)s Property/文件名 -o modified.bin          # 指定输出文件
-  %(prog)s Property/                                # 批量解密目录
-  %(prog)s --user-id 76561199409660948 renamed.bin  # 手动指定 Steam ID
-  %(prog)s --json Property/文件名                   # JSON 格式输出
+  %(prog)s Property/文件名                              # 解密查看
+  %(prog)s Property/文件名 --set-prod 6001=99999        # 修改单个值
+  %(prog)s Property/文件名 --set-prod 6001=99,6002=88   # 逗号分隔批量修改
+  %(prog)s Property/名前 -o out.bin                     # 指定输出文件
+  %(prog)s Property/                                    # 批量解密目录
+  %(prog)s --user-id <SteamID64> renamed.bin              # 手动指定 Steam ID
+  %(prog)s --json Property/文件名                       # JSON 格式输出
 
 矩阵 Item ID:
   6001=电磁矩阵  6002=能量矩阵  6003=结构矩阵
@@ -796,13 +796,13 @@ def main():
     )
     parser.add_argument(
         "--set-prod", dest="set_prod", action="append", default=None,
-        metavar="ITEM_ID=COUNT",
-        help="设置指定 Item ID 的生产量 (可多次使用)",
+        metavar="ID=VAL[,ID=VAL...]",
+        help="设置生产量，逗号分隔多个值 (可多次使用)",
     )
     parser.add_argument(
         "--set-cons", dest="set_cons", action="append", default=None,
-        metavar="ITEM_ID=COUNT",
-        help="设置指定 Item ID 的消耗量 (可多次使用)",
+        metavar="ID=VAL[,ID=VAL...]",
+        help="设置消耗量，逗号分隔多个值 (可多次使用)",
     )
     parser.add_argument(
         "--cluster", "-c", type=int, default=0,
@@ -815,21 +815,25 @@ def main():
 
     args = parser.parse_args()
 
-    # 解析 --set-prod / --set-cons 参数
+    # 解析 --set-prod / --set-cons 参数 (支持 "ID=VAL" 和 "ID=VAL,ID=VAL" 格式)
     def parse_kv(items):
         if items is None:
             return None
         result = {}
         for item in items:
-            parts = item.split("=", 1)
-            if len(parts) != 2:
-                print(f"错误: 参数格式无效 '{item}'，应为 ITEM_ID=COUNT")
-                sys.exit(1)
-            try:
-                result[int(parts[0])] = int(parts[1])
-            except ValueError:
-                print(f"错误: 无法解析数值 '{item}'")
-                sys.exit(1)
+            for part in item.split(","):
+                part = part.strip()
+                if not part:
+                    continue
+                kv = part.split("=", 1)
+                if len(kv) != 2:
+                    print(f"错误: 参数格式无效 '{part}'，应为 ITEM_ID=COUNT")
+                    sys.exit(1)
+                try:
+                    result[int(kv[0])] = int(kv[1])
+                except ValueError:
+                    print(f"错误: 无法解析数值 '{part}'")
+                    sys.exit(1)
         return result if result else None
 
     set_prod = parse_kv(args.set_prod)
